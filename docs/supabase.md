@@ -76,3 +76,21 @@ pnpm --filter @workspace/api-server run test
 ```
 
 The tests empty the local database and delete every local sign-in, and refuse to run against anything that is not on this computer. The backup tests need `pg_dump` and `pg_restore` 17. GitHub Actions does the same on every push (`.github/workflows/checks.yml`).
+
+## When the site does not start
+
+At start the server checks that it can reach the database before it updates the schema. If it
+cannot, the Render logs say `Cannot reach the database: …` with the reason, and the server does
+not start.
+
+- **The Supabase project is paused.** Supabase pauses a free project after a week without
+  activity. Open the project in the Supabase dashboard and choose *Restore project*. It takes a
+  few minutes; Render then starts the server by itself on its next try, or choose *Manual Deploy →
+  Restart service* on Render. The data is kept while the project is paused.
+- **`password authentication failed`**: the database password was changed. Put the new connection
+  string in `DATABASE_URL` on Render.
+
+To keep the project from pausing, the *Keep the site awake* workflow
+(`.github/workflows/keep-alive.yml`) calls `/api/readyz` once a day. That runs a database query
+and also wakes the server long enough for the daily backup. GitHub turns scheduled workflows off
+after 60 days without activity in the repository: turn it back on under *Actions* if that happens.
